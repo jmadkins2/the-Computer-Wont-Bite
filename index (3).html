@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blue Palms Village at Fletcher — November 2026 Activity Planner</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    input[type="text"], select, button, label.btn {
+      font: inherit;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .type-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      margin-left: 4px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+      padding: 20px 24px;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .panel h2 { margin: 0 0 12px; font-size: 1rem; }
+    .activity-list {
+      max-height: 68vh;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .activity-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 8px 10px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+    .activity-item.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+    .dow {
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding: 4px 0;
+    }
+    .day-cell {
+      min-height: 135px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      background: #fff;
+      font-size: 0.78rem;
+    }
+    .day-num { font-weight: 700; margin-bottom: 4px; }
+    .event-pill {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 4px 6px;
+      border-radius: 4px;
+      margin-bottom: 5px;
+    }
+    .event-loc {
+      display: block;
+      color: #475569;
+      font-size: 0.7rem;
+      margin-top: 1px;
+    }
+    .print-header { display: none; }
+    @media print {
+      header, .picker-panel, .no-print { display: none !important; }
+      main { display: block; padding: 0; }
+      .panel { border: none; padding: 0; }
+      .print-header { display: block; margin-bottom: 12px; }
+      .calendar-grid { gap: 4px; }
+      .day-cell { min-height: 105px; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>November 2026 Personal Activity Calendar</h1>
+      <p>Blue Palms Village at Fletcher — Filter by type, select activities, and print your calendar</p>
+    </div>
+    <div class="controls">
+      <input type="text" id="residentName" placeholder="Resident Name" aria-label="Resident Name" />
+      <button id="toggleFormat" type="button">Time: 24h</button>
+      <button id="selectFiltered" type="button">Select Filtered</button>
+      <button id="clearAll" type="button">Clear</button>
+      <button id="exportCsv" type="button">Export Selected CSV</button>
+      <label class="btn">Import CSV <input type="file" id="importCsv" accept=".csv" hidden /></label>
+      <button class="primary" id="printBtn" type="button">Print Calendar</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel picker-panel">
+      <h2>Activities (<span id="selectedCount">0</span> selected)</h2>
+      <div class="filter-row">
+        <select id="typeFilter" aria-label="Filter by activity type" style="flex:1;">
+          <option value="ALL">All Activity Types</option>
+        </select>
+      </div>
+      <input type="text" id="searchInput" placeholder="Filter by title, day, or location..." style="width:100%;margin-bottom:10px;" />
+      <div class="activity-list" id="activityList"></div>
+    </section>
+
+    <section class="panel">
+      <div class="print-header">
+        <h2 id="printTitle">November 2026 Personal Calendar</h2>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </section>
+  </main>
+
+  <script>
+    const INITIAL_ACTIVITIES = [
+  {
+    "id": 1,
+    "date": "2026-11-01",
+    "day": "Sun",
+    "time": "8:45",
+    "type": "Faith & Worship",
+    "activity": "Trips To Church",
+    "location": "Check Transportation Schedule (date est.)"
+  },
+  {
+    "id": 2,
+    "date": "2026-11-01",
+    "day": "Sun",
+    "time": "10:00",
+    "type": "Faith & Worship",
+    "activity": "Mass - Channel 16",
+    "location": "CH (date est.)"
+  },
+  {
+    "id": 3,
+    "date": "2026-11-01",
+    "day": "Sun",
+    "time": "17:00",
+    "type": "Faith & Worship",
+    "activity": "Vespers with Pastor Freddie Fritz",
+    "location": "CH (date est.)"
+  },
+  {
+    "id": 4,
+    "date": "2026-11-02",
+    "day": "Mon",
+    "time": "10:00",
+    "type": "Social & Dining",
+    "activity": "Flea Market",
+    "location": "2nd FL BB & C"
+  },
+  {
+    "id": 5,
+    "date": "2026-11-02",
+    "day": "Mon",
+    "time": "14:00",
+    "type": "Fitness & Wellness",
+    "activity": "Chair dancing w/ Gail",
+    "location": "E"
+  },
+  {
+    "id": 6,
+    "date": "2026-11-02",
+    "day": "Mon",
+    "time": "14:00",
+    "type": "Games & Bingo",
+    "activity": "Penny BINGO",
+    "location": "CDR"
+  },
+  {
+    "id": 7,
+    "date": "2026-11-02",
+    "day": "Mon",
+    "time": "14:30",
+    "type": "Music & Entertainment",
+    "activity": "Entertainment with George Spero",
+    "location": "SDR"
+  },
+  {
+    "id": 8,
+    "date": "2026-11-02",
+    "day": "Mon",
+    "time": "17:00",
+    "type": "Fitness & Wellness",
+    "activity": "Water Aerobics w/ Tony",
+    "location": "P"
+  },
+  {
+    "id": 9,
+    "date": "2026-11-03",
+    "day": "Tue",
+    "time": "10:00",
+    "type": "Faith & Worship",
+    "activity": "Mission Hill Bible Study",
+    "location": "O"
+  },
+  {
+    "id": 10,
+    "date": "2026-11-03",
+    "day": "Tue",
+    "time": "10:00",
+    "type": "Fitness & Wellness",
+    "activity": "Fitness Chair Zumba",
+    "location": "E"
+  },
+  {
+    "id": 11,
+    "date": "2026-11-03",
+    "day": "Tue",
+    "time": "10:00",
+    "type": "Other",
+    "activity": "Gift Nook Open",
+    "location": "T"
+  },
+  {
+    "id": 12,
+    "date": "2026-11-03",
+    "day": "Tue",
+    "time": "13:00",
+    "type": "Games & Bingo",
+    "activity": "Bridge - Crossroads",
+    "location": "Crossroads"
+  },
+  {
+    "id": 13,
+    "date": "2026-11-03",
+    "day": "Tue",
+    "time": "14:00",
+    "type": "Faith & Worship",
+    "activity": "Prayer & Support Group",
+    "location": "O"
+  },
+  {
+    "id": 14,
+    "date": "2026-11-03",
+    "day": "Tue",
+    "time": "17:00",
+    "type": "Social & Dining",
+    "activity": "Happy Hour",
+    "location": "CDR"
+  },
+  {
+    "id": 15,
+    "date": "2026-11-03",
+    "day": "Tue",
+    "time": "19:00",
+    "type": "Music & Entertainment",
+    "activity": "Blue Notes Big Band",
+    "location": "SDR"
+  },
+  {
+    "id": 16,
+    "date": "2026-11-04",
+    "day": "Wed",
+    "time": "8:30",
+    "type": "Faith & Worship",
+    "activity": "Mass - Channel 16",
+    "location": "CH"
+  },
+  {
+    "id": 17,
+    "date": "2026-11-04",
+    "day": "Wed",
+    "time": "9:30",
+    "type": "Trips & Outings",
+    "activity": "Fifth Third Bank",
+    "location": "T (OCR: Ficare Bank)"
+  },
+  {
+    "id": 18,
+    "date": "2026-11-04",
+    "day": "Wed",
+    "time": "10:00",
+    "type": "Arts & Learning",
+    "activity": "Tech Classes With Aiden",
+    "location": "CDR"
+  },
+  {
+    "id": 19,
+    "date": "2026-11-04",
+    "day": "Wed",
+    "time": "10:30",
+    "type": "Faith & Worship",
+    "activity": "Bible Study w/ Pastor Dave (6th FL)",
+    "location": "T"
+  },
+  {
+    "id": 20,
+    "date": "2026-11-04",
+    "day": "Wed",
+    "time": "11:00",
+    "type": "Trips & Outings",
+    "activity": "Trip To Cracker Barrel",
+    "location": "Sign up in lobby"
+  },
+  {
+    "id": 21,
+    "date": "2026-11-04",
+    "day": "Wed",
+    "time": "15:00",
+    "type": "Arts & Learning",
+    "activity": "Current Events Group",
+    "location": "E"
+  },
+  {
+    "id": 22,
+    "date": "2026-11-04",
+    "day": "Wed",
+    "time": "17:00",
+    "type": "Fitness & Wellness",
+    "activity": "Water Aerobics w/ Tony",
+    "location": "P"
+  },
+  {
+    "id": 23,
+    "date": "2026-11-05",
+    "day": "Thu",
+    "time": "9:30",
+    "type": "Faith & Worship",
+    "activity": "Bible Study Communion",
+    "location": "CDR"
+  },
+  {
+    "id": 24,
+    "date": "2026-11-05",
+    "day": "Thu",
+    "time": "10:00",
+    "type": "Other",
+    "activity": "Gift Nook Open",
+    "location": "T"
+  },
+  {
+    "id": 25,
+    "date": "2026-11-05",
+    "day": "Thu",
+    "time": "13:00",
+    "type": "Trips & Outings",
+    "activity": "Trip To Publix at Tampa Palms",
+    "location": "Tampa Palms"
+  },
+  {
+    "id": 26,
+    "date": "2026-11-05",
+    "day": "Thu",
+    "time": "14:00",
+    "type": "Games & Bingo",
+    "activity": "BINGO",
+    "location": "CDR"
+  },
+  {
+    "id": 27,
+    "date": "2026-11-05",
+    "day": "Thu",
+    "time": "14:00",
+    "type": "Music & Entertainment",
+    "activity": "Entertainment",
+    "location": "SDR"
+  },
+  {
+    "id": 28,
+    "date": "2026-11-05",
+    "day": "Thu",
+    "time": "15:00",
+    "type": "Social & Dining",
+    "activity": "Autumn Beverage & Jazz Social",
+    "location": "CDR"
+  },
+  {
+    "id": 29,
+    "date": "2026-11-06",
+    "day": "Fri",
+    "time": "8:30",
+    "type": "Faith & Worship",
+    "activity": "Mass - Channel 16",
+    "location": "CH"
+  },
+  {
+    "id": 30,
+    "date": "2026-11-06",
+    "day": "Fri",
+    "time": "9:30",
+    "type": "Trips & Outings",
+    "activity": "Trip To SuperWalmart & Aldi",
+    "location": "T"
+  },
+  {
+    "id": 31,
+    "date": "2026-11-06",
+    "day": "Fri",
+    "time": "10:00",
+    "type": "Faith & Worship",
+    "activity": "Bible Study w/ Pastor Dave",
+    "location": "Crossroads"
+  },
+  {
+    "id": 32,
+    "date": "2026-11-06",
+    "day": "Fri",
+    "time": "14:00",
+    "type": "Music & Entertainment",
+    "activity": "Friday Movie Matinee",
+    "location": "M"
+  },
+  {
+    "id": 33,
+    "date": "2026-11-06",
+    "day": "Fri",
+    "time": "14:00",
+    "type": "Social & Dining",
+    "activity": "Friendsgiving Tea Party",
+    "location": "CDR"
+  },
+  {
+    "id": 34,
+    "date": "2026-11-07",
+    "day": "Sat",
+    "time": "9:00",
+    "type": "Trips & Outings",
+    "activity": "Trip to USF Publix & University Plaza",
+    "location": "Off-site"
+  },
+  {
+    "id": 35,
+    "date": "2026-11-07",
+    "day": "Sat",
+    "time": "12:00",
+    "type": "Social & Dining",
+    "activity": "Fall & Snack Club",
+    "location": "CDR (OCR: Fail & Snack Cat)"
+  },
+  {
+    "id": 36,
+    "date": "2026-11-07",
+    "day": "Sat",
+    "time": "13:30",
+    "type": "Games & Bingo",
+    "activity": "Bingo w/ Easy Living",
+    "location": "CDR"
+  },
+  {
+    "id": 37,
+    "date": "2026-11-07",
+    "day": "Sat",
+    "time": "14:00",
+    "type": "Music & Entertainment",
+    "activity": "Saturday Movie",
+    "location": "M"
+  },
+  {
+    "id": 38,
+    "date": "2026-11-08",
+    "day": "Sun",
+    "time": "8:45",
+    "type": "Faith & Worship",
+    "activity": "Trips To Church",
+    "location": "Check Transportation Schedule (date est.)"
+  },
+  {
+    "id": 39,
+    "date": "2026-11-08",
+    "day": "Sun",
+    "time": "10:00",
+    "type": "Faith & Worship",
+    "activity": "Mass - Channel 16",
+    "location": "CH (date est.)"
+  },
+  {
+    "id": 40,
+    "date": "2026-11-08",
+    "day": "Sun",
+    "time": "14:00",
+    "type": "Faith & Worship",
+    "activity": "Service on the Tower 5th Floor w/ Pastor Dave Haara",
+    "location": "T (date est.)"
+  },
+  {
+    "id": 41,
+    "date": "2026-11-08",
+    "day": "Sun",
+    "time": "17:00",
+    "type": "Faith & Worship",
+    "activity": "Vespers with Pastor Dave Haara",
+    "location": "CH (date est.)"
+  },
+  {
+    "id": 42,
+    "date": "2026-11-09",
+    "day": "Mon",
+    "time": "10:00",
+    "type": "Social & Dining",
+    "activity": "Flea Market",
+    "location": "2nd FL BB & C"
+  },
+  {
+    "id": 43,
+    "date": "2026-11-09",
+    "day": "Mon",
+    "time": "14:00",
+    "type": "Fitness & Wellness",
+    "activity": "Chair dancing w/ Gail",
+    "location": "E"
+  },
+  {
+    "id": 44,
+    "date": "2026-11-09",
+    "day": "Mon",
+    "time": "14:00",
+    "type": "Games & Bingo",
+    "activity": "Penny BINGO",
+    "location": "CDR"
+  },
+  {
+    "id": 45,
+    "date": "2026-11-09",
+    "day": "Mon",
+    "time": "15:00",
+    "type": "Social & Dining",
+    "activity": "Gratitude Gathering",
+    "location": "Courtyard"
+  },
+  {
+    "id": 46,
+    "date": "2026-11-09",
+    "day": "Mon",
+    "time": "17:00",
+    "type": "Fitness & Wellness",
+    "activity": "Water Aerobics w/ Tony",
+    "location": "P"
+  },
+  {
+    "id": 47,
+    "date": "2026-11-10",
+    "day": "Tue",
+    "time": "10:00",
+    "type": "Faith & Worship",
+    "activity": "Mission Hill Bible Study",
+    "location": "O"
+  },
+  {
+    "id": 48,
+    "date": "2026-11-10",
+    "day": "Tue",
+    "time": "10:00",
+    "type": "Arts & Learning",
+    "activity": "Men's Group Meeting",
+    "location": "CDR"
+  },
+  {
+    "id": 49,
+    "date": "2026-11-10",
+    "day": "Tue",
+    "time": "10:00",
+    "type": "Fitness & Wellness",
+    "activity": "Fitness Chair Zumba",
+    "location": "E"
+  },
+  {
+    "id": 50,
+    "date": "2026-11-10",
+    "day": "Tue",
+    "time": "10:00",
+    "type": "Other",
+    "activity": "Gift Nook Open",
+    "location": "T"
+  },
+  {
+    "id": 51,
+    "date": "2026-11-10",
+    "day": "Tue",
+    "time": "13:00",
+    "type": "Games & Bingo",
+    "activity": "Bridge - Crossroads",
+    "location": "Crossroads"
+  },
+  {
+    "id": 52,
+    "date": "2026-11-10",
+    "day": "Tue",
+    "time": "14:00",
+    "type": "Faith & Worship",
+    "activity": "Prayer & Support Group",
+    "location": "O"
+  },
+  {
+    "id": 53,
+    "date": "2026-11-10",
+    "day": "Tue",
+    "time": "17:00",
+    "type": "Social & Dining",
+    "activity": "Happy Hour",
+    "location": "CDR"
+  },
+  {
+    "id": 54,
+    "date": "2026-11-10",
+    "day": "Tue",
+    "time": "17:00",
+    "type": "Fitness & Wellness",
+    "activity": "Water Aerobics w/ Tony",
+    "location": "P"
+  },
+  {
+    "id": 55,
+    "date": "2026-11-10",
+    "day": "Tue",
+    "time": "19:00",
+    "type": "Music & Entertainment",
+    "activity": "Blue Notes Big Band",
+    "location": "SDR"
+  },
+  {
+    "id": 56,
+    "date": "2026-11-11",
+    "day": "Wed",
+    "time": "8:30",
+    "type": "Faith & Worship",
+    "activity": "Mass - Channel 16",
+    "location": "CH"
+  },
+  {
+    "id": 57,
+    "date": "2026-11-11",
+    "day": "Wed",
+    "time": "10:30",
+    "type": "Faith & Worship",
+    "activity": "Bible Study w/ Pastor Dave (6th FL)",
+    "location": "T"
+  },
+  {
+    "id": 58,
+    "date": "2026-11-11",
+    "day": "Wed",
+    "time": "11:00",
+    "type": "Social & Dining",
+    "activity": "Veterans Day Lunch",
+    "location": "Scan cut off"
+  },
+  {
+    "id": 59,
+    "date": "2026-11-11",
+    "day": "Wed",
+    "time": "11:00",
+    "type": "Trips & Outings",
+    "activity": "Trip To Carmichaels / Camacca's",
+    "location": "Sign up in lobby"
+  },
+  {
+    "id": 60,
+    "date": "2026-11-11",
+    "day": "Wed",
+    "time": "11:00",
+    "type": "Arts & Learning",
+    "activity": "Conversational Art Therapy",
+    "location": "A"
+  },
+  {
+    "id": 61,
+    "date": "2026-11-12",
+    "day": "Thu",
+    "time": "10:00",
+    "type": "Other",
+    "activity": "Gift Nook Open",
+    "location": "T"
+  },
+  {
+    "id": 62,
+    "date": "2026-11-12",
+    "day": "Thu",
+    "time": "13:00",
+    "type": "Trips & Outings",
+    "activity": "Trip To Publix at Tampa Palms",
+    "location": "Tampa Palms"
+  },
+  {
+    "id": 63,
+    "date": "2026-11-12",
+    "day": "Thu",
+    "time": "14:00",
+    "type": "Games & Bingo",
+    "activity": "BINGO",
+    "location": "CDR"
+  },
+  {
+    "id": 64,
+    "date": "2026-11-12",
+    "day": "Thu",
+    "time": "15:00",
+    "type": "Arts & Learning",
+    "activity": "Paint And Sip w/ Aiden",
+    "location": "CDR"
+  },
+  {
+    "id": 65,
+    "date": "2026-11-13",
+    "day": "Fri",
+    "time": "8:30",
+    "type": "Faith & Worship",
+    "activity": "Mass - Channel 16",
+    "location": "CH"
+  },
+  {
+    "id": 66,
+    "date": "2026-11-13",
+    "day": "Fri",
+    "time": "9:30",
+    "type": "Trips & Outings",
+    "activity": "Trip To SuperWalmart & Aldi",
+    "location": "T"
+  },
+  {
+    "id": 67,
+    "date": "2026-11-13",
+    "day": "Fri",
+    "time": "10:00",
+    "type": "Faith & Worship",
+    "activity": "Bible Study w/ Pastor Dave",
+    "location": "Crossroads"
+  },
+  {
+    "id": 68,
+    "date": "2026-11-13",
+    "day": "Fri",
+    "time": "12:00",
+    "type": "Faith & Worship",
+    "activity": "Campus Wide Worship Event",
+    "location": "C"
+  },
+  {
+    "id": 69,
+    "date": "2026-11-13",
+    "day": "Fri",
+    "time": "14:00",
+    "type": "Music & Entertainment",
+    "activity": "Friday Movie Matinee",
+    "location": "M"
+  },
+  {
+    "id": 70,
+    "date": "2026-11-13",
+    "day": "Fri",
+    "time": "15:00",
+    "type": "Social & Dining",
+    "activity": "Autumn Beverage & Jazz Social",
+    "location": "CDR"
+  },
+  {
+    "id": 71,
+    "date": "2026-11-14",
+    "day": "Sat",
+    "time": "13:00",
+    "type": "Trips & Outings",
+    "activity": "Shopping Trip",
+    "location": "Off-site"
+  },
+  {
+    "id": 72,
+    "date": "2026-11-14",
+    "day": "Sat",
+    "time": "13:30",
+    "type": "Games & Bingo",
+    "activity": "Bingo w/ Easy Living",
+    "location": "CDR"
+  },
+  {
+    "id": 73,
+    "date": "2026-11-14",
+    "day": "Sat",
+    "time": "14:00",
+    "type": "Music & Entertainment",
+    "activity": "Saturday Movie",
+    "location": "M"
+  },
+  {
+    "id": 74,
+    "date": "2026-11-14",
+    "day": "Sat",
+    "time": "14:00",
+    "type": "Arts & Learning",
+    "activity": "Crochet & Knitting Club",
+    "location": "CDR (Sign up in lobby)"
+  },
+  {
+    "id": 75,
+    "date": "2026-11-15",
+    "day": "Sun",
+    "time": "8:45",
+    "type": "Faith & Worship",
+    "activity": "Trips To Church",
+    "location": "Check Transportation Schedule (date est.)"
+  },
+  {
+    "id": 76,
+    "date": "2026-11-15",
+    "day": "Sun",
+    "time": "10:00",
+    "type": "Faith & Worship",
+    "activity": "Mass - Channel 16",
+    "location": "CH (date est.)"
+  },
+  {
+    "id": 77,
+    "date": "2026-11-15",
+    "day": "Sun",
+    "time": "17:00",
+    "type": "Faith & Worship",
+    "activity": "Vespers with Pastor Kevin Voss",
+    "location": "CH (date est.)"
+  },
+  {
+    "id": 78,
+    "date": "2026-11-16",
+    "day": "Mon",
+    "time": "10:00",
+    "type": "Social & Dining",
+    "activity": "Flea Market",
+    "location": "2nd FL Btw B & C"
+  },
+  {
+    "id": 79,
+    "date": "2026-11-16",
+    "day": "Mon",
+    "time": "14:00",
+    "type": "Fitness & Wellness",
+    "activity": "Chair dancing w/ Gail",
+    "location": "E"
+  },
+  {
+    "id": 80,
+    "date": "2026-11-16",
+    "day": "Mon",
+    "time": "14:00",
+    "type": "Games & Bingo",
+    "activity": "Penny BINGO",
+    "location": "CDR"
+  },
+  {
+    "id": 81,
+    "date": "2026-11-16",
+    "day": "Mon",
+    "time": "14:30",
+    "type": "Music & Entertainment",
+    "activity": "Entertainment with George Spero",
+    "location": "SDR"
+  },
+  {
+    "id": 82,
+    "date": "2026-11-16",
+    "day": "Mon",
+    "time": "17:00",
+    "type": "Fitness & Wellness",
+    "activity": "Water Aerobics w/ Tony",
+    "location": "P"
+  },
+  {
+    "id": 83,
+    "date": "2026-11-17",
+    "day": "Tue",
+    "time": "10:00",
+    "type": "Faith & Worship",
+    "activity": "Mission Hill Bible Study",
+    "location": "O"
+  },
+  {
+    "id": 84,
+    "date": "2026-11-17",
+    "day": "Tue",
+    "time": "10:00",
+    "type": "Fitness & Wellness",
+    "activity": "Fitness Chair Zumba",
+    "location": "E"
+  },
+  {
+    "id": 85,
+    "date": "2026-11-17",
+    "day": "Tue",
+    "time": "10:00",
+    "type": "Other",
+    "activity": "Gift Nook Open",
+    "location": "T"
+  },
+  {
+    "id": 86,
+    "date": "2026-11-17",
+    "day": "Tue",
+    "time": "13:00",
+    "type": "Games & Bingo",
+    "activity": "Bridge - Crossroads",
+    "location": "Crossroads"
+  },
+  {
+    "id": 87,
+    "date": "2026-11-17",
+    "day": "Tue",
+    "time": "14:00",
+    "type": "Faith & Worship",
+    "activity": "Prayer & Support Group",
+    "location": "O"
+  },
+  {
+    "id": 88,
+    "date": "2026-11-17",
+    "day": "Tue",
+    "time": "17:00",
+    "type": "Social & Dining",
+    "activity": "Happy Hour",
+    "location": "CDR"
+  },
+  {
+    "id": 89,
+    "date": "2026-11-17",
+    "day": "Tue",
+    "time": "19:00",
+    "type": "Music & Entertainment",
+    "activity": "Blue Notes Big Band",
+    "location": "SDR"
+  },
+  {
+    "id": 90,
+    "date": "2026-11-18",
+    "day": "Wed",
+    "time": "8:30",
+    "type": "Faith & Worship",
+    "activity": "Mass - Channel 16",
+    "location": "CH"
+  },
+  {
+    "id": 91,
+    "date": "2026-11-18",
+    "day": "Wed",
+    "time": "9:30",
+    "type": "Trips & Outings",
+    "activity": "Fifth Third Bank",
+    "location": "T (OCR: Ficare Bank)"
+  },
+  {
+    "id": 92,
+    "date": "2026-11-18",
+    "day": "Wed",
+    "time": "10:00",
+    "type": "Arts & Learning",
+    "activity": "Library 2 Go",
+    "location": "T"
+  },
+  {
+    "id": 93,
+    "date": "2026-11-18",
+    "day": "Wed",
+    "time": "10:00",
+    "type": "Arts & Learning",
+    "activity": "Tech Classes With Aiden",
+    "location": "CDR"
+  },
+  {
+    "id": 94,
+    "date": "2026-11-18",
+    "day": "Wed",
+    "time": "10:30",
+    "type": "Faith & Worship",
+    "activity": "Bible Study w/ Pastor Dave (6th FL)",
+    "location": "T"
+  },
+  {
+    "id": 95,
+    "date": "2026-11-18",
+    "day": "Wed",
+    "time": "11:00",
+    "type": "Trips & Outings",
+    "activity": "Trip To Yuengling Draft Haus & Kitchen",
+    "location": "Sign up in lobby"
+  },
+  {
+    "id": 96,
+    "date": "2026-11-18",
+    "day": "Wed",
+    "time": "14:00",
+    "type": "Games & Bingo",
+    "activity": "BINGO",
+    "location": "CDR"
+  },
+  {
+    "id": 97,
+    "date": "2026-11-19",
+    "day": "Thu",
+    "time": "9:00",
+    "type": "Trips & Outings",
+    "activity": "Trip to USF Publix",
+    "location": "Off-site"
+  },
+  {
+    "id": 98,
+    "date": "2026-11-19",
+    "day": "Thu",
+    "time": "10:00",
+    "type": "Other",
+    "activity": "Gift Nook Open",
+    "location": "T"
+  },
+  {
+    "id": 99,
+    "date": "2026-11-19",
+    "day": "Thu",
+    "time": "13:00",
+    "type": "Trips & Outings",
+    "activity": "Trip To Publix at Tampa Palms",
+    "location": "Tampa Palms"
+  },
+  {
+    "id": 100,
+    "date": "2026-11-19",
+    "day": "Thu",
+    "time": "14:00",
+    "type": "Music & Entertainment",
+    "activity": "Just Us Duo",
+    "location": "SDR"
+  },
+  {
+    "id": 101,
+    "date": "2026-11-19",
+    "day": "Thu",
+    "time": "15:00",
+    "type": "Social & Dining",
+    "activity": "Autumn Beverage & Jazz Social",
+    "location": "CDR"
+  },
+  {
+    "id": 102,
+    "date": "2026-11-20",
+    "day": "Fri",
+    "time": "8:30",
+    "type": "Faith & Worship",
+    "activity": "Mass - Channel 16",
+    "location": "CH"
+  },
+  {
+    "id": 103,
+    "date": "2026-11-20",
+    "day": "Fri",
+    "time": "9:30",
+    "type": "Trips & Outings",
+    "activity": "Trip To SuperWalmart & Aldi",
+    "location": "T"
+  },
+  {
+    "id": 104,
+    "date": "2026-11-20",
+    "day": "Fri",
+    "time": "10:00",
+    "type": "Faith & Worship",
+    "activity": "Bible Study w/ Pastor Dave",
+    "location": "Crossroads"
+  },
+  {
+    "id": 105,
+    "date": "2026-11-20",
+    "day": "Fri",
+    "time": "10:00",
+    "type": "Arts & Learning",
+    "activity": "Book Club",
+    "location": "Scan overlapping"
+  },
+  {
+    "id": 106,
+    "date": "2026-11-20",
+    "day": "Fri",
+    "time": "12:00",
+    "type": "Social & Dining",
+    "activity": "Fall Beverage & Snack Station",
+    "location": "CDR"
+  },
+  {
+    "id": 107,
+    "date": "2026-11-20",
+    "day": "Fri",
+    "time": "14:00",
+    "type": "Music & Entertainment",
+    "activity": "Friday Movie Matinee",
+    "location": "M"
+  },
+  {
+    "id": 108,
+    "date": "2026-11-21",
+    "day": "Sat",
+    "time": "13:00",
+    "type": "Games & Bingo",
+    "activity": "Bingo w/ Easy Living",
+    "location": "CDR"
+  },
+  {
+    "id": 109,
+    "date": "2026-11-21",
+    "day": "Sat",
+    "time": "14:00",
+    "type": "Music & Entertainment",
+    "activity": "Saturday Movie Matinee",
+    "location": "M"
+  },
+  {
+    "id": 110,
+    "date": "2026-11-21",
+    "day": "Sat",
+    "time": "14:00",
+    "type": "Music & Entertainment",
+    "activity": "Entertainment: Crabgrass Cowboys",
+    "location": "CDR"
+  },
+  {
+    "id": 111,
+    "date": "2026-11-21",
+    "day": "Sat",
+    "time": "14:00",
+    "type": "Arts & Learning",
+    "activity": "Bee Club",
+    "location": "CDR"
+  },
+  {
+    "id": 112,
+    "date": "2026-11-21",
+    "day": "Sat",
+    "time": "17:00",
+    "type": "Fitness & Wellness",
+    "activity": "Water Aerobics w/ Tony",
+    "location": "P"
+  },
+  {
+    "id": 113,
+    "date": "2026-11-22",
+    "day": "Sun",
+    "time": "8:45",
+    "type": "Faith & Worship",
+    "activity": "Trips To Church",
+    "location": "Check Transportation Schedule (date est.)"
+  },
+  {
+    "id": 114,
+    "date": "2026-11-22",
+    "day": "Sun",
+    "time": "10:00",
+    "type": "Faith & Worship",
+    "activity": "Mass - Channel 16",
+    "location": "CH (date est.)"
+  },
+  {
+    "id": 115,
+    "date": "2026-11-22",
+    "day": "Sun",
+    "time": "14:00",
+    "type": "Faith & Worship",
+    "activity": "Service on the Tower 5th Floor w/ Pastor Dave Haara",
+    "location": "T (date est.)"
+  },
+  {
+    "id": 116,
+    "date": "2026-11-22",
+    "day": "Sun",
+    "time": "17:00",
+    "type": "Faith & Worship",
+    "activity": "Vespers with Pastor Dave Haara",
+    "location": "CH (date est.)"
+  },
+  {
+    "id": 117,
+    "date": "2026-11-23",
+    "day": "Mon",
+    "time": "10:00",
+    "type": "Social & Dining",
+    "activity": "Flea Market",
+    "location": "2nd FL Btw B & C"
+  },
+  {
+    "id": 118,
+    "date": "2026-11-23",
+    "day": "Mon",
+    "time": "14:00",
+    "type": "Fitness & Wellness",
+    "activity": "Chair dancing w/ Gail",
+    "location": "E"
+  },
+  {
+    "id": 119,
+    "date": "2026-11-23",
+    "day": "Mon",
+    "time": "14:00",
+    "type": "Music & Entertainment",
+    "activity": "Greg w/ Guitar",
+    "location": "SDR"
+  },
+  {
+    "id": 120,
+    "date": "2026-11-23",
+    "day": "Mon",
+    "time": "15:00",
+    "type": "Social & Dining",
+    "activity": "Warm Company And Hot Drinks Social",
+    "location": "CDR"
+  },
+  {
+    "id": 121,
+    "date": "2026-11-23",
+    "day": "Mon",
+    "time": "17:00",
+    "type": "Social & Dining",
+    "activity": "Friendsgiving Happy Hour",
+    "location": "CDR"
+  },
+  {
+    "id": 122,
+    "date": "2026-11-23",
+    "day": "Mon",
+    "time": "17:00",
+    "type": "Fitness & Wellness",
+    "activity": "Water Aerobics w/ Tony",
+    "location": "P"
+  },
+  {
+    "id": 123,
+    "date": "2026-11-23",
+    "day": "Mon",
+    "time": "19:00",
+    "type": "Music & Entertainment",
+    "activity": "Blue Notes Big Band",
+    "location": "SDR"
+  },
+  {
+    "id": 124,
+    "date": "2026-11-24",
+    "day": "Tue",
+    "time": "10:00",
+    "type": "Faith & Worship",
+    "activity": "Mission Hill Bible Study",
+    "location": "O"
+  },
+  {
+    "id": 125,
+    "date": "2026-11-24",
+    "day": "Tue",
+    "time": "10:00",
+    "type": "Fitness & Wellness",
+    "activity": "Fitness - Chair Zumba",
+    "location": "E"
+  },
+  {
+    "id": 126,
+    "date": "2026-11-24",
+    "day": "Tue",
+    "time": "10:00",
+    "type": "Other",
+    "activity": "Gift Nook Open",
+    "location": "T"
+  },
+  {
+    "id": 127,
+    "date": "2026-11-24",
+    "day": "Tue",
+    "time": "13:00",
+    "type": "Games & Bingo",
+    "activity": "Bridge - Crossroads",
+    "location": "Crossroads"
+  },
+  {
+    "id": 128,
+    "date": "2026-11-24",
+    "day": "Tue",
+    "time": "14:00",
+    "type": "Faith & Worship",
+    "activity": "Prayer & Support Group",
+    "location": "O"
+  },
+  {
+    "id": 129,
+    "date": "2026-11-25",
+    "day": "Wed",
+    "time": "8:30",
+    "type": "Faith & Worship",
+    "activity": "Mass - Channel 16",
+    "location": "CH"
+  },
+  {
+    "id": 130,
+    "date": "2026-11-25",
+    "day": "Wed",
+    "time": "10:00",
+    "type": "Arts & Learning",
+    "activity": "Tech Classes With Aiden",
+    "location": "CDR"
+  },
+  {
+    "id": 131,
+    "date": "2026-11-25",
+    "day": "Wed",
+    "time": "10:30",
+    "type": "Faith & Worship",
+    "activity": "Bible Study w/ Pastor Dave (6th FL)",
+    "location": "T"
+  },
+  {
+    "id": 132,
+    "date": "2026-11-25",
+    "day": "Wed",
+    "time": "11:00",
+    "type": "Trips & Outings",
+    "activity": "Trip To Cheddar's",
+    "location": "Sign up sheet in lobby"
+  },
+  {
+    "id": 133,
+    "date": "2026-11-25",
+    "day": "Wed",
+    "time": "14:00",
+    "type": "Faith & Worship",
+    "activity": "Thanksgiving Service - Channel 16",
+    "location": "CH"
+  },
+  {
+    "id": 134,
+    "date": "2026-11-25",
+    "day": "Wed",
+    "time": "17:00",
+    "type": "Fitness & Wellness",
+    "activity": "Water Aerobics w/ Tony",
+    "location": "P"
+  },
+  {
+    "id": 135,
+    "date": "2026-11-26",
+    "day": "Thu",
+    "time": "10:00",
+    "type": "Faith & Worship",
+    "activity": "Thanksgiving Mass - Channel 16",
+    "location": "CH"
+  },
+  {
+    "id": 136,
+    "date": "2026-11-26",
+    "day": "Thu",
+    "time": "",
+    "type": "Social & Dining",
+    "activity": "Happy Thanksgiving!",
+    "location": "Holiday"
+  },
+  {
+    "id": 137,
+    "date": "2026-11-27",
+    "day": "Fri",
+    "time": "8:30",
+    "type": "Faith & Worship",
+    "activity": "Mass - Channel 16",
+    "location": "CH2 (scan)"
+  },
+  {
+    "id": 138,
+    "date": "2026-11-27",
+    "day": "Fri",
+    "time": "9:30",
+    "type": "Trips & Outings",
+    "activity": "Trip To SuperWalmart & Aldi",
+    "location": "T"
+  },
+  {
+    "id": 139,
+    "date": "2026-11-27",
+    "day": "Fri",
+    "time": "10:00",
+    "type": "Faith & Worship",
+    "activity": "Bible Study w/ Pastor Dave",
+    "location": "Crossroads"
+  },
+  {
+    "id": 140,
+    "date": "2026-11-27",
+    "day": "Fri",
+    "time": "13:00",
+    "type": "Trips & Outings",
+    "activity": "Shopping Trip to Walmart & Aldi",
+    "location": "Off-site"
+  },
+  {
+    "id": 141,
+    "date": "2026-11-27",
+    "day": "Fri",
+    "time": "14:00",
+    "type": "Music & Entertainment",
+    "activity": "Friday Matinee",
+    "location": "M"
+  },
+  {
+    "id": 142,
+    "date": "2026-11-28",
+    "day": "Sat",
+    "time": "10:00",
+    "type": "Other",
+    "activity": "Gift Nook Closed",
+    "location": "T"
+  },
+  {
+    "id": 143,
+    "date": "2026-11-28",
+    "day": "Sat",
+    "time": "13:30",
+    "type": "Games & Bingo",
+    "activity": "Bingo w/ Easy Living",
+    "location": "CDR"
+  },
+  {
+    "id": 144,
+    "date": "2026-11-28",
+    "day": "Sat",
+    "time": "14:00",
+    "type": "Games & Bingo",
+    "activity": "BINGO",
+    "location": "CDR"
+  },
+  {
+    "id": 145,
+    "date": "2026-11-28",
+    "day": "Sat",
+    "time": "14:00",
+    "type": "Music & Entertainment",
+    "activity": "Saturday Movie Matinee",
+    "location": "M"
+  },
+  {
+    "id": 146,
+    "date": "2026-11-28",
+    "day": "Sat",
+    "time": "14:00",
+    "type": "Arts & Learning",
+    "activity": "Crochet & Knitting Club",
+    "location": "A"
+  },
+  {
+    "id": 147,
+    "date": "2026-11-29",
+    "day": "Sun",
+    "time": "8:45",
+    "type": "Faith & Worship",
+    "activity": "Trips To Church",
+    "location": "Check Transportation Schedule (date est.)"
+  },
+  {
+    "id": 148,
+    "date": "2026-11-29",
+    "day": "Sun",
+    "time": "10:00",
+    "type": "Faith & Worship",
+    "activity": "Mass - Channel 16",
+    "location": "CH (date est.)"
+  },
+  {
+    "id": 149,
+    "date": "2026-11-29",
+    "day": "Sun",
+    "time": "14:30",
+    "type": "Music & Entertainment",
+    "activity": "Entertainment with George Spero",
+    "location": "SDR (date est.)"
+  },
+  {
+    "id": 150,
+    "date": "2026-11-29",
+    "day": "Sun",
+    "time": "17:00",
+    "type": "Faith & Worship",
+    "activity": "Vespers with Pastor Eric Friedrichs",
+    "location": "CH (date est.)"
+  },
+  {
+    "id": 151,
+    "date": "2026-11-30",
+    "day": "Mon",
+    "time": "10:00",
+    "type": "Social & Dining",
+    "activity": "Flea Market",
+    "location": "2nd FL Btw B & C"
+  },
+  {
+    "id": 152,
+    "date": "2026-11-30",
+    "day": "Mon",
+    "time": "14:00",
+    "type": "Fitness & Wellness",
+    "activity": "Chair dancing w/ Gail",
+    "location": "E"
+  },
+  {
+    "id": 153,
+    "date": "2026-11-30",
+    "day": "Mon",
+    "time": "14:00",
+    "type": "Games & Bingo",
+    "activity": "Penny BINGO",
+    "location": "CDR"
+  },
+  {
+    "id": 154,
+    "date": "2026-11-30",
+    "day": "Mon",
+    "time": "15:00",
+    "type": "Social & Dining",
+    "activity": "Birthday Bash",
+    "location": "CDR"
+  },
+  {
+    "id": 155,
+    "date": "2026-11-30",
+    "day": "Mon",
+    "time": "17:00",
+    "type": "Fitness & Wellness",
+    "activity": "Water Aerobics w/ Tony",
+    "location": "P"
+  }
+];
+    const STORAGE_KEY = "blue_palms_nov_2026_selected_v2";
+    const NAME_KEY = "blue_palms_nov_2026_name_v1";
+
+    let activities = [...INITIAL_ACTIVITIES];
+    let selectedIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+    let use24h = true;
+
+    const residentInput = document.getElementById("residentName");
+    const typeFilter = document.getElementById("typeFilter");
+    residentInput.value = localStorage.getItem(NAME_KEY) || "";
+    residentInput.addEventListener("input", () => {
+      localStorage.setItem(NAME_KEY, residentInput.value);
+      updatePrintTitle();
+    });
+
+    function populateTypes() {
+      const current = typeFilter.value || "ALL";
+      const types = [...new Set(activities.map(a => a.type || "Other"))].sort();
+      typeFilter.innerHTML = '<option value="ALL">All Activity Types</option>';
+      for (const t of types) {
+        const opt = document.createElement("option");
+        opt.value = t;
+        opt.textContent = t;
+        typeFilter.appendChild(opt);
+      }
+      typeFilter.value = types.includes(current) ? current : "ALL";
+    }
+
+    function getFilteredActivities() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const selectedType = typeFilter.value;
+      return activities.filter(a => {
+        const typeOk = selectedType === "ALL" || (a.type || "Other") === selectedType;
+        const textOk = !q || [a.date, a.day, a.time, a.type, a.activity, a.location]
+          .some(v => (v || "").toLowerCase().includes(q));
+        return typeOk && textOk;
+      });
+    }
+
+    function updatePrintTitle() {
+      const name = residentInput.value.trim();
+      document.getElementById("printTitle").textContent = name
+        ? `November 2026 Personal Calendar — ${name}`
+        : "November 2026 Personal Calendar";
+    }
+
+    function formatTime(t) {
+      if (!t || use24h) return t;
+      const [h, m] = t.split(":").map(Number);
+      if (Number.isNaN(h)) return t;
+      const suffix = h >= 12 ? "PM" : "AM";
+      const h12 = h % 12 || 12;
+      return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
+    }
+
+    function saveSelection() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...selectedIds]));
+    }
+
+    function renderList() {
+      const list = document.getElementById("activityList");
+      list.innerHTML = "";
+      const filtered = getFilteredActivities();
+      for (const a of filtered) {
+        const checked = selectedIds.has(a.id);
+        const div = document.createElement("label");
+        div.className = "activity-item" + (checked ? " selected" : "");
+        div.innerHTML = `
+          <input type="checkbox" ${checked ? "checked" : ""} />
+          <div>
+            <strong>${a.date} (${a.day})</strong> ${formatTime(a.time)}
+            <span class="type-badge">${a.type || "Other"}</span><br/>
+            <span>${a.activity}</span><br/>
+            <small style="color:#475569">📍 ${a.location || "Location TBA"}</small>
+          </div>
+        `;
+        div.querySelector("input").addEventListener("change", (e) => {
+          if (e.target.checked) selectedIds.add(a.id);
+          else selectedIds.delete(a.id);
+          saveSelection();
+          render();
+        });
+        list.appendChild(div);
+      }
+      document.getElementById("selectedCount").textContent = selectedIds.size;
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById("calendarGrid");
+      grid.innerHTML = "";
+      const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      for (const d of days) {
+        const el = document.createElement("div");
+        el.className = "dow";
+        el.textContent = d;
+        grid.appendChild(el);
+      }
+      for (let day = 1; day <= 30; day++) {
+        const dateStr = `2026-11-${String(day).padStart(2, "0")}`;
+        const cell = document.createElement("div");
+        cell.className = "day-cell";
+        cell.innerHTML = `<div class="day-num">${day}</div>`;
+        const dayEvents = activities.filter(a => a.date === dateStr && selectedIds.has(a.id));
+        for (const ev of dayEvents) {
+          const pill = document.createElement("div");
+          pill.className = "event-pill";
+          pill.innerHTML = `
+            <strong>${formatTime(ev.time)}</strong> ${ev.activity}
+            <span class="event-loc">📍 ${ev.location || "Location TBA"}</span>
+          `;
+          cell.appendChild(pill);
+        }
+        grid.appendChild(cell);
+      }
+    }
+
+    function render() {
+      updatePrintTitle();
+      renderList();
+      renderCalendar();
+    }
+
+    typeFilter.addEventListener("change", renderList);
+    document.getElementById("searchInput").addEventListener("input", renderList);
+    document.getElementById("toggleFormat").addEventListener("click", (e) => {
+      use24h = !use24h;
+      e.target.textContent = use24h ? "Time: 24h" : "Time: 12h";
+      render();
+    });
+    document.getElementById("selectFiltered").addEventListener("click", () => {
+      for (const a of getFilteredActivities()) selectedIds.add(a.id);
+      saveSelection();
+      render();
+    });
+    document.getElementById("clearAll").addEventListener("click", () => {
+      selectedIds.clear();
+      saveSelection();
+      render();
+    });
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+    document.getElementById("exportCsv").addEventListener("click", () => {
+      const rows = [["Date","Day","Time","Type","Activity","Location_Notes"]];
+      for (const a of activities.filter(x => selectedIds.has(x.id))) {
+        rows.push([a.date, a.day, a.time, a.type || "Other", a.activity, a.location]);
+      }
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "november-2026-selected-activities.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+    document.getElementById("importCsv").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const lines = String(reader.result).split(/\r?\n/).filter(Boolean);
+        const parsed = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].match(/(".*?"|[^",]+)(?=,|$)/g)?.map(c => c.replace(/^"|"$/g, "").replace(/""/g, '"')) || [];
+          if (cols.length >= 4) {
+            const hasType = cols.length >= 6;
+            parsed.push({
+              id: i,
+              date: cols[0] || "",
+              day: cols[1] || "",
+              time: cols[2] || "",
+              type: hasType ? (cols[3] || "Other") : "Other",
+              activity: hasType ? (cols[4] || "") : (cols[3] || ""),
+              location: hasType ? (cols[5] || "") : (cols[4] || "")
+            });
+          }
+        }
+        if (parsed.length) {
+          activities = parsed;
+          populateTypes();
+          selectedIds = new Set(parsed.map(p => p.id));
+          saveSelection();
+          render();
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    populateTypes();
+    render();
+  </script>
+</body>
+</html>
